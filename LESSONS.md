@@ -24,9 +24,9 @@ Seen: 2026-11-26、2026-11-27
 
 为审查阻塞项打补丁前，先看全函数再改：补丁替换/删除相邻行，下一轮 CI 立刻暴露。TELE-21 修 `TransactionSnapshot` 漏 `bookID` 时把 `let id: UUID` 整行替换掉，`01cc389` 引入编译错误、`cd3a248` 再修（PR #40）；TELE-33 修净资产口径时把记账页「超额提示」阈值弄宽，被明镜二次打回后 `e36ca66` 重修（PR #44）。
 
-证据：TELE-21 评论「01cc389 加 bookID 时误把 `let id: UUID` 那一行替换掉了」；TELE-33 评论「新 head 的改动把记账页『超额提示』的阈值弄宽了，这一条阻塞」（01a21207）；TELE-84 给 `InstallmentPlanModel` 加 `options` 属性时误删相邻的 `categoryID` 存储属性、初始化器仍在赋值，下一轮 CI 报 `Helper.swift:652: no member 'categoryID'`（PR #53，run `45936292112`）——同类模式（编辑波及相邻行）又一日再现。
+证据：TELE-21 评论「01cc389 加 bookID 时误把 `let id: UUID` 那一行替换掉了」；TELE-33 评论「新 head 的改动把记账页『超额提示』的阈值弄宽了，这一条阻塞」（01a21207）；TELE-84 给 `InstallmentPlanModel` 加 `options` 属性时误删相邻的 `categoryID` 存储属性、初始化器仍在赋值，下一轮 CI 报 `Helper.swift:652: no member 'categoryID'`（PR #53，run `45936292112`）——同类模式（编辑波及相邻行）又一日再现；TELE-99 扩 G0 凭据 grep 路径时删掉 `then` 体内的报错行，CI 报 `syntax error near unexpected token 'fi'`（aria2-rs PR #6，run `46133069693`）下一提交补回；TELE-99 第二轮修 remove/pause 时引入 pause/unpause 丢下载回归，第三轮审查才暴露（PR #6，明镜 2026-11-28T11:58Z）——同型又一日再现。
 
-Seen: 2026-11-26、2026-11-27
+Seen: 2026-11-26、2026-11-27、2026-11-28
 
 ### L3 CI 红灯先读 job 注解分类：runner 容量失败不派代码修复
 
@@ -69,6 +69,16 @@ main push run 红而同 diff 的 PR merge-ref run 绿时，先看下一轮同内
 Seen: 2026-11-27
 
 升级提议：main push run 红 → 自动同 commit 重跑一次再报警；连续两次红才建认领任务。
+
+### L7 修复先定层：夹具/测试职责的改动不写进产品代码
+
+拿到「测试环境缺隔离」类阻塞，先判断归属层：夹具、回放、录制环境的缺口修在 wrapper 或夹具里，产品代码只承载真实用户可见的行为；为让闸门变绿而改产品行为，只会把回归带进真机场景。修复提交前自查 diff：这次改动在真实用户环境（非 CI/沙箱）下是否改变了行为。
+
+原因：TELE-98 阶段 2 补「replay 沙箱不继承 HOME」时把 HOME 注入写进产品代码 `rust/app/src/original.rs:120-123`（每次回落给原版子进程注入 `HOME=<repo>/test-env/home`），真实用户 `~/.netrc` Basic 认证场景下回落从 exit 0 变 exit 24；统筹裁决回退产品侧注入，隔离改到测试层 wrapper（`test-env/replay-home.sh` 作 G1/G2 `--build` 前缀）。同一处（HOME 处理）24 小时内改两次，第二次是纠错。
+
+证据：TELE-98 评论（明镜 2026-11-28T02:04Z N1「修在错误层」+ `.netrc` 实测；统筹 02:11Z 裁决回退；写者 02:22Z 落地 wrapper，head `a6c41c7f`）；aria2-rs PR https://github.com/Iorest/aria2-rs/pull/4。
+
+Seen: 2026-11-28
 
 ## 归档
 
