@@ -24,9 +24,9 @@ Seen: 2026-11-26、2026-11-27
 
 为审查阻塞项打补丁前，先看全函数再改：补丁替换/删除相邻行，下一轮 CI 立刻暴露。TELE-21 修 `TransactionSnapshot` 漏 `bookID` 时把 `let id: UUID` 整行替换掉，`01cc389` 引入编译错误、`cd3a248` 再修（PR #40）；TELE-33 修净资产口径时把记账页「超额提示」阈值弄宽，被明镜二次打回后 `e36ca66` 重修（PR #44）。
 
-证据：TELE-21 评论「01cc389 加 bookID 时误把 `let id: UUID` 那一行替换掉了」；TELE-33 评论「新 head 的改动把记账页『超额提示』的阈值弄宽了，这一条阻塞」（01a21207）；TELE-84 给 `InstallmentPlanModel` 加 `options` 属性时误删相邻的 `categoryID` 存储属性、初始化器仍在赋值，下一轮 CI 报 `Helper.swift:652: no member 'categoryID'`（PR #53，run `45936292112`）——同类模式（编辑波及相邻行）又一日再现。
+证据：TELE-21 评论「01cc389 加 bookID 时误把 `let id: UUID` 那一行替换掉了」；TELE-33 评论「新 head 的改动把记账页『超额提示』的阈值弄宽了，这一条阻塞」（01a21207）；TELE-84 给 `InstallmentPlanModel` 加 `options` 属性时误删相邻的 `categoryID` 存储属性、初始化器仍在赋值，下一轮 CI 报 `Helper.swift:652: no member 'categoryID'`（PR #53，run `45936292112`）——同类模式（编辑波及相邻行）又一日再现；TELE-99 扩 G0 凭据 grep 路径时删掉 `then` 体内的报错行，CI 报 `syntax error near unexpected token 'fi'`（aria2-rs PR #6，run `46133069693`）下一提交补回；TELE-99 第二轮修 remove/pause 时引入 pause/unpause 丢下载回归，第三轮审查才暴露（PR #6，明镜 2026-11-28T11:58Z）——同型又一日再现。
 
-Seen: 2026-11-26、2026-11-27
+Seen: 2026-11-26、2026-11-27、2026-11-28
 
 ### L3 CI 红灯先读 job 注解分类：runner 容量失败不派代码修复
 
@@ -45,6 +45,10 @@ PR #48（TELE-75，docs-only）于 2026-11-26 11:45:27Z 被合并，而明镜的
 证据：TELE-75 评审评论 01a217aa（11:42:30Z，4 项阻塞）vs PR #48 mergedAt 11:45:27Z；PR #49 正文「main 目前仍含这 4 处错误」；TELE-75 评论 01a217ae（修复推到原分支时 PR 已 MERGED）。
 
 Seen: 2026-11-27
+
+Seen 追加：2026-11-29
+
+证据追加：aria2-rs PR #6（TELE-99）2026-11-29T02:10:44Z 被合并——明镜第三轮 4 条严重阻塞未解（11-28T11:58Z）、无验收结论、任务处 blocked；后果 pause/unpause 丢下载回归在 main 存活约 6.4 小时（PR #8 08:35Z 方修复），另开 TELE-116 两轮修复。PR #8（TELE-116）08:35:04Z 被合并——head `4b193c5` 与验收 03:57Z 判「不通过」的红项 a/b/c 为同一 head、未复验；owner 08:34Z 口径裁决后 1 分钟合并，pr_automation 将 blocked 任务强制置 done；红项 a/b/c（多 URI 失败态 uris 只回填 1 条、截断源 completedLength/errorMessage）在 main 无认领任务。
 
 ### L5 回放全绿只证明「与录制品一致」；录制品自身有效性要独立检查（aria2-rs）
 
@@ -69,6 +73,54 @@ main push run 红而同 diff 的 PR merge-ref run 绿时，先看下一轮同内
 Seen: 2026-11-27
 
 升级提议：main push run 红 → 自动同 commit 重跑一次再报警；连续两次红才建认领任务。
+
+Seen 追加：2026-11-28
+
+证据追加：SmartBud main run `46089004272`（testBatchEditCategoryAndBook + Build crash）同 commit 重跑 attempt 2 全 7 job 绿，判 flake 收口（TELE-112：rerun 11-28T18:18Z 发起、19:09Z 定性）——按本条处置，未派代码修复。
+
+### L7 修复先定层：夹具/测试职责的改动不写进产品代码
+
+拿到「测试环境缺隔离」类阻塞，先判断归属层：夹具、回放、录制环境的缺口修在 wrapper 或夹具里，产品代码只承载真实用户可见的行为；为让闸门变绿而改产品行为，只会把回归带进真机场景。修复提交前自查 diff：这次改动在真实用户环境（非 CI/沙箱）下是否改变了行为。
+
+原因：TELE-98 阶段 2 补「replay 沙箱不继承 HOME」时把 HOME 注入写进产品代码 `rust/app/src/original.rs:120-123`（每次回落给原版子进程注入 `HOME=<repo>/test-env/home`），真实用户 `~/.netrc` Basic 认证场景下回落从 exit 0 变 exit 24；统筹裁决回退产品侧注入，隔离改到测试层 wrapper（`test-env/replay-home.sh` 作 G1/G2 `--build` 前缀）。同一处（HOME 处理）24 小时内改两次，第二次是纠错。
+
+证据：TELE-98 评论（明镜 2026-11-28T02:04Z N1「修在错误层」+ `.netrc` 实测；统筹 02:11Z 裁决回退；写者 02:22Z 落地 wrapper，head `a6c41c7f`）；aria2-rs PR https://github.com/Iorest/aria2-rs/pull/4。
+
+Seen: 2026-11-28
+
+### L8 验收结论未出不算验收通过；QA 运行中断须重跑取得结论后再合并
+
+「验收运行被平台中断」≠「验收通过」；合并闸门核对的是「验收通过或豁免有据」的结论，不是「验收步骤已走过」。QA 运行被 daemon/平台中断后，先重跑拿到通过结论（或留痕豁免）再进待合入；任务仍停在 qa 时合并，等于闸门只走了一半。
+
+原因：TELE-98（阶段 2）验收两次运行被平台 daemon 中断（02:33、02:58 两次 task_failed，均无结论），PR #3/#4 于 03:10:10/03:10:40 被合并时任务仍停在 qa，验收结论 03:26 才给出（通过）。结果无恙属侥幸——若验收最终判阻塞，main 已带上缺陷。
+
+证据：TELE-98 timeline task_failed 02:58:32Z / 03:04:31Z → qa→done（pr_automation，pull_requests "#3, #4"）03:10:43Z；验收结论评论 2026-11-28T03:26:54Z（head `a6c41c7f`，通过）。
+
+Seen: 2026-11-28
+
+### L9 新增检查/门禁类改动，交付记录必须含「亲手破坏（证伪）输出」
+
+原因：新写的检查可能空转（断言永不失败），CI 全绿证明不了闸门有效；先证明「破坏它必红」，才知道闸门通着电。
+
+证据：TELE-115 PR #7 首 head `947989c` 的 `check-error-paths.py` 对 rpc-json-err / rpc-xml-err 两族断言空转——明镜 2026-11-29T02:19Z 把两族错误用例删光后检查仍全绿（亲手复现）；修复 head `24fdee0` 后同输入变红（02:29Z）。写者首轮交付记录只有「CI 全绿」，无破坏输出。
+
+Seen: 2026-11-29
+
+### L10 同一问题第二轮修复仍红，先对齐「取值权威口径」再改代码
+
+原因：两轮不收敛的根因是参照物不同——写者按明镜源码复核口径修、验收按原版黑盒差分判红；口径冲突应在第一轮红后就上报裁决，而不是连改两轮。
+
+证据：TELE-116 E15 错误态字段两轮修复（PR #8 head `2a610b8` 02:24Z → `4b193c5` 02:59Z）后验收 03:57Z 仍判红（截断源 1000B vs 262144B 输入分歧未验证，d_evidence.json）；owner 08:34Z 裁决「以黑盒为准」后收敛，遗留拆 TELE-117。即「同一处 24 小时内两次改动」案例。
+
+Seen: 2026-11-29
+
+### L11 PR 合并收口前校验 base 为 main（mergeCommit 可从 main 可达）
+
+原因：PR base 指向另一个 PR 的 topic 分支时，「PR 合并事件」不代表交付落地 main——自动化把任务改完成，产物却不在主干。
+
+证据：TELE-115 PR #7 2026-11-29T03:02:57Z 合并进 `agent/百炼/TELE-99-rpc-dual-channel`（base 非 main），mergeCommit `a7023cf` 与 main diverged（ahead 3）；main 无 `test-env/check-error-paths.py`（404）、无任何 `zz-404-*` 用例、replay.yml 无 error-paths 引用——闸门未生效而 TELE-115 已标 done。
+
+Seen: 2026-11-29
 
 ## 归档
 
