@@ -24,9 +24,11 @@ Seen: 2026-11-26、2026-11-27
 
 为审查阻塞项打补丁前，先看全函数再改：补丁替换/删除相邻行，下一轮 CI 立刻暴露。TELE-21 修 `TransactionSnapshot` 漏 `bookID` 时把 `let id: UUID` 整行替换掉，`01cc389` 引入编译错误、`cd3a248` 再修（PR #40）；TELE-33 修净资产口径时把记账页「超额提示」阈值弄宽，被明镜二次打回后 `e36ca66` 重修（PR #44）。
 
-证据：TELE-21 评论「01cc389 加 bookID 时误把 `let id: UUID` 那一行替换掉了」；TELE-33 评论「新 head 的改动把记账页『超额提示』的阈值弄宽了，这一条阻塞」（01a21207）；TELE-84 给 `InstallmentPlanModel` 加 `options` 属性时误删相邻的 `categoryID` 存储属性、初始化器仍在赋值，下一轮 CI 报 `Helper.swift:652: no member 'categoryID'`（PR #53，run `45936292112`）——同类模式（编辑波及相邻行）又一日再现；TELE-99 扩 G0 凭据 grep 路径时删掉 `then` 体内的报错行，CI 报 `syntax error near unexpected token 'fi'`（aria2-rs PR #6，run `46133069693`）下一提交补回；TELE-99 第二轮修 remove/pause 时引入 pause/unpause 丢下载回归，第三轮审查才暴露（PR #6，明镜 2026-11-28T11:58Z）——同型又一日再现。
+证据：TELE-21 评论「01cc389 加 bookID 时误把 `let id: UUID` 那一行替换掉了」；TELE-33 评论「新 head 的改动把记账页『超额提示』的阈值弄宽了，这一条阻塞」（01a21207）；TELE-84 给 `InstallmentPlanModel` 加 `options` 属性时误删相邻的 `categoryID` 存储属性、初始化器仍在赋值，下一轮 CI 报 `Helper.swift:652: no member 'categoryID'`（PR #53，run `45936292112`）——同类模式（编辑波及相邻行）又一日再现；TELE-99 扩 G0 凭据 grep 路径时删掉 `then` 体内的报错行，CI 报 `syntax error near unexpected token 'fi'`（aria2-rs PR #6，run `46133069693`）下一提交补回；TELE-99 第二轮修 remove/pause 时引入 pause/unpause 丢下载回归，第三轮审查才暴露（PR #6，明镜 2026-11-28T11:58Z）——同型又一日再现。证据追加：TELE-117（aria2-rs PR #13）2026-11-30 修 `files[].path` 派生，首轮 head `e099ff1` 的 `dir=="/"` 行为与原版一致；07:11Z 修首轮 4 条阻塞时把 `join_dir` 重写为原样拼接、丢了 `util::applyDir` 的 `dir=="/"` 特例（`dir:"/"+out:"t.bin"` 产出 `//t.bin`，原版 `/t.bin`），明镜 07:24Z 第二轮复审抓出「本单引入的回归」，07:28Z head `4100256` 收拢为 `engine::join_dir` 单实现再修——同一函数 24 小时内两次改动，且两轮 CI（cargo 37/37、replay 28/28）在回归 head 上均绿：rpc-cases 无 dir 组合用例，闸门拦不住、全靠人工复审（TELE-117 评论 07:24:11Z、07:28:27Z）。
 
-Seen: 2026-11-26、2026-11-27、2026-11-28
+Seen: 2026-11-26、2026-11-27、2026-11-28、2026-11-30
+
+升级提议（满 3 日，补欠账：owner 11-30T02:51Z 于 PR #56 关闭评论豁免时留「台账规则自洽性待后续复盘处理」，本条为 2026-12-01 复盘补）：a) 推进 TELE-120 立项卡（blocked 待 owner 审）——给 aria2-rs 回放闸门补 RPC 生命周期/错误态字段与 dir/out 组合差分用例，把本类回归从人工复审变成机械拦截；b) 写者规则：补丁式修复 push 前对被改函数做全调用点自查并跑全量差分（非单点用例）。
 
 ### L3 CI 红灯先读 job 注解分类：runner 容量失败不派代码修复
 
@@ -121,6 +123,14 @@ Seen: 2026-11-29
 证据：TELE-115 PR #7 2026-11-29T03:02:57Z 合并进 `agent/百炼/TELE-99-rpc-dual-channel`（base 非 main），mergeCommit `a7023cf` 与 main diverged（ahead 3）；main 无 `test-env/check-error-paths.py`（404）、无任何 `zz-404-*` 用例、replay.yml 无 error-paths 引用——闸门未生效而 TELE-115 已标 done。
 
 Seen: 2026-11-29
+
+### L12 复盘台账只留一条在途交付链；开新 LESSONS 任务前先查在途任务/PR
+
+原因：台账只有一个权威文件（SmartBud `LESSONS.md`），上一链（任务 + PR）未合入时再开新链，先到的 PR 必然变空 diff 或冲突，产生关闭、冲突解决等无效工作，旧链任务悬置。
+
+证据：TELE-111（11-28T18:15Z 建，PR #56 因明镜「L2 缺升级提议」阻塞在待合入 >24h）未合入时，TELE-119（11-29T18:14Z 建）并行开出 PR #57（基于 #56 head `e0e1b5f` 叠加增量）；#57 11-29T19:04Z 合入后 #56 对 main 净 diff 为空，owner 11-30T02:51Z 裁决关闭 #56；统筹 11-30T01:34Z 为 #56 冲突建的 TELE-121 变为无对象、停在 blocked。无效工作：一个 PR 被关闭、一个冲突解决任务空转、旧链任务以替代方式收口（PR #56 关闭评论 11-30T02:51:14Z；TELE-111、TELE-119、TELE-121）。
+
+Seen: 2026-11-30
 
 ## 归档
 
