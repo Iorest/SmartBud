@@ -84,6 +84,10 @@ Seen 追加：2026-11-29
 
 证据追加：SmartBud main run `46298800493`（docs-only PR #57 合并提交 `ff9f14ed`，11-29T19:04:32Z）attempt 1「Build and test (iOS Simulator)」Test 步骤崩溃（`Restarting after unexpected exit, crash, or test timeout` → `Process completed with exit code 65`，与 run `45933500420` 同签名）；同 diff 的 PR run `46294881937` 7/7 绿。同 commit rerun：attempt 2 被平台取消（无结论），attempt 3 全部 7 job 绿——未复现，判 flake 收口，未派代码修复、未建认领任务（2026-11-30T18:35Z 夜间复盘重跑定性）。
 
+Seen 追加：2026-12-01
+
+证据追加：SmartBud main run `46642582871`（https://github.com/Iorest/SmartBud/actions/runs/46642582871；docs-only PR #58 合并提交 `a0fe1191`，2026-12-01T12:04:43Z）attempt 1「Build and test (iOS Simulator)」Test 步骤崩溃（`Restarting after unexpected exit, crash, or test timeout` → `Process completed with exit code 65`），「UI e2e 跨币种/预算 (XCUITest)」`testA8_crossCurrencyTransfer_feeOnlyInSpend` UI query 超时 450.463s（SmartBudUITests.swift:598 `Timed out while evaluating UI query`）；attempt 2 两个目标 job 分别运行 25m02s / 30m02s 后 cancelled（无结论），其余 5 个 job 保持 success；attempt 3 两个目标 job 全 success（6m03s / 24m44s），其余 5 个 job 也 success，整体 conclusion=success，防空跑 guard 步（`Logic tests actually ran`、`Shard ran at least one case`）全 success。docs-only 合并未改功能代码，同 diff 的 PR run `46488556010` 连续三轮 Build 全绿（三次 attempt 的 Build job 全 success），本轮重跑全绿——未复现，记为 flake Seen，非真回归，未派代码修复（TELE-131 / TELE-130 分诊收口）。
+
 ### L7 修复先定层：夹具/测试职责的改动不写进产品代码
 
 拿到「测试环境缺隔离」类阻塞，先判断归属层：夹具、回放、录制环境的缺口修在 wrapper 或夹具里，产品代码只承载真实用户可见的行为；为让闸门变绿而改产品行为，只会把回归带进真机场景。修复提交前自查 diff：这次改动在真实用户环境（非 CI/沙箱）下是否改变了行为。
