@@ -52,6 +52,10 @@ Seen 追加：2026-11-29
 
 证据追加：aria2-rs PR #6（TELE-99）2026-11-29T02:10:44Z 被合并——明镜第三轮 4 条严重阻塞未解（11-28T11:58Z）、无验收结论、任务处 blocked；后果 pause/unpause 丢下载回归在 main 存活约 6.4 小时（PR #8 08:35Z 方修复），另开 TELE-116 两轮修复。PR #8（TELE-116）08:35:04Z 被合并——head `4b193c5` 与验收 03:57Z 判「不通过」的红项 a/b/c 为同一 head、未复验；owner 08:34Z 口径裁决后 1 分钟合并，pr_automation 将 blocked 任务强制置 done；红项 a/b/c（多 URI 失败态 uris 只回填 1 条、截断源 completedLength/errorMessage）在 main 无认领任务。
 
+证据追加：TELE-100（aria2-rs 阶段 4 BT）验收与合并闸门均明文把手「ADR-002 owner 确认未完成……owner 亲自合并（高风险档）时一并确认 ADR-002，未确认前不得合并放行后续领取」（验收 2026-11-30T11:15Z、合并闸门 11:18Z），owner 12:05:40–12:06:24Z 合并 PR #10/#11/#12 时无任何确认评论，统筹随即按「阶段 4 三项硬闸门已满足」放行 TELE-101（阶段 5，TELE-126 12:11Z 记「TELE-101 已放行」）——把手项在合并与放行两个环节都被跳过；全库搜不到 owner 确认（TELE-126 12:11Z 核对），ADR-002 至今未落 main（main `rust/DECISIONS.md` 仅 ADR-001），事后补建 TELE-126（blocked 等 owner）。
+
+Seen 追加：2026-12-01
+
 ### L5 回放全绿只证明「与录制品一致」；录制品自身有效性要独立检查（aria2-rs）
 
 回放闸门 185/185 全绿不证明行为正确——录制品把失败录成基线、normalizer/通配悄悄放宽、夹具被本地测试污染，全绿都拦不住。规则：重录后与旧录制品逐行 diff；正向用例断言 exit 0 与产物存在；normalizer/通配变更一律变异复红，证明只收紧不放宽。
@@ -127,6 +131,10 @@ Seen: 2026-11-29
 证据：TELE-115 PR #7 2026-11-29T03:02:57Z 合并进 `agent/百炼/TELE-99-rpc-dual-channel`（base 非 main），mergeCommit `a7023cf` 与 main diverged（ahead 3）；main 无 `test-env/check-error-paths.py`（404）、无任何 `zz-404-*` 用例、replay.yml 无 error-paths 引用——闸门未生效而 TELE-115 已标 done。
 
 Seen: 2026-11-29
+
+证据追加：TELE-100（阶段 4 BT）2026-12-01T12:05:40–12:06:24Z，owner 按链合并 PR #10/#11/#12——base 分别为 `agent/百炼/TELE-100-bt-fixtures`、`agent/百炼/TELE-100-tracker-unit`、`agent/百炼/TELE-100-tracker-wire`，无一以 main 为 base（恰在 TELE-118/PR #14 落 main 修复合并后 1 分钟，同型复发）；main head `eec14eff` 不含 BT 实现：`compare main...agent/百炼/TELE-100-bt-wire` = diverged（ahead 12），main `rust/app/src/units/` 仅 mod.rs/uri.rs（无 bt.rs/tracker.rs/metainfo.rs），`rust/DECISIONS.md` 仅 ADR-001（ADR-002 只在被审 head `f2c2862`）；TELE-100 于 12:06:27Z（PR #12 合并 +3 秒）按 PR 合并事件收口 done，TELE-126 正文更误记「PR #9–#12 已合入 main」——与 compare 事实相反，收口与复盘记录均未核对 main 内容。
+
+Seen 追加：2026-12-01
 
 ### L12 复盘台账只留一条在途交付链；开新 LESSONS 任务前先查在途任务/PR
 
