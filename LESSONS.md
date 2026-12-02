@@ -36,9 +36,13 @@ macOS arm64 hosted runner 容量不足在 11-24~25 反复制造红灯：run `453
 
 证据：TELE-77（run `45360723418`，attempt 2 全绿）；run `45642149966` 删除/转账与记账/校验分片注解；TELE-21 blocked 记录（01a20c59、01a20f23）；run `45813437889`（docs-only PR #48 合并提交）「UI e2e 删除/转账」job failure——文档改动不可能破坏 UI 测试，runner 类；TELE-81 两轮 CI 被 runner 队列取消（run `45830579549` job `139946357820`）转 blocked（评论 01a2184c）。本日 main 最新 run `45839577357` 全绿，未建修复任务，符合 L3 处置。
 
+证据追加：SmartBud main run `46740726072`（https://github.com/Iorest/SmartBud/actions/runs/46740726072；docs-only PR #60 合并提交 `1463a5e`，2026-12-01T20:42:34Z）attempt 1「UI smoke (XCUITest)」与「UI e2e 布局/iPad (XCUITest)」两 job 被 cancelled（20:42:34→21:06:49 / 20:57:35），`runner_name`、`steps`、annotations 均为空，`gh run view --log --job` 对两 job 均报 `log not found`——未被 runner 领取，无测试失败输出；其余 5 job success。同 head 定向重跑（attempt 2，2026-12-02T18:21:04Z 发起）两 job 排队约 8 分钟后才拿到 runner（18:29:17Z 起跑，13m20s / 23m46s 后 success），7/7 job 全绿、run conclusion=success——未复现真实测试失败，按 flake 收口，未派代码修复。
+
 Seen: 2026-11-26、2026-11-27
 
-升级提议：若再出现在 3 个不同日子，向 owner 提议自托管 runner 或削减 UI 分片并发。
+Seen 追加：2026-12-01
+
+升级提议（满 3 日，2026-12-03 复盘确认）：向 owner 提议自托管 runner 或削减 UI 分片并发。
 
 ### L4 存在未解阻塞评审的 PR 不得合并；合并前阻塞清零，豁免须留痕
 
