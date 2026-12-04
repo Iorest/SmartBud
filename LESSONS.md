@@ -44,6 +44,8 @@ Seen 追加：2026-12-01
 
 升级提议（满 3 日，2026-12-03 复盘确认）：向 owner 提议自托管 runner 或削减 UI 分片并发。
 
+证据追加（TELE-141 处置结论回写升级提议佐证）：main run `47252197057`（2026-12-04，docs-only 合并 `eaa2313`）的「UI e2e 布局/iPad」job 已被 runner 领取并产出真实断言失败 `Tapping a settings row must open its detail`，同 head 定向重跑（attempt 2）7/7 全绿、未复现，判 L6 UI flake、未派代码修复。该 job 家族此前既有本条 L3 的 not-acquired/cancelled（run `46740726072`，12-01），又有本次被领取后的断言级 flake——macOS arm64 hosted runner 上 UI 分片既会队列失败、也会偶发断言失败，均靠同 head 重跑收口，进一步佐证「自托管 runner / 削减 UI 分片并发」升级提议（PR #61 留痕、待 owner 裁决）。本次为 L6 类（job 已被领取），不构成本条 L3 的新 Seen 日，L3 仍满 3 个不同日子（11-26、11-27、12-01）；但本次新增一个 flake Seen 日（2026-12-04，记在 L6），升级依据随之更充分。
+
 ### L4 存在未解阻塞评审的 PR 不得合并；合并前阻塞清零，豁免须留痕
 
 PR #48（TELE-75，docs-only）于 2026-11-26 11:45:27Z 被合并，而明镜的评审在 11:42:30Z 已给出 4 项阻塞（文档事实错误），合并使 main 携带这 4 处错误；修复因 PR 已合并无法进入原分支，被迫另开独立 delta PR #49（同一处 parity 文档 24 小时内改两次）。合并前的一手证据（评审评论）本可以拦住这次合并。
@@ -91,6 +93,10 @@ Seen 追加：2026-11-29
 Seen 追加：2026-12-01
 
 证据追加：SmartBud main run `46642582871`（https://github.com/Iorest/SmartBud/actions/runs/46642582871；docs-only PR #58 合并提交 `a0fe1191`，2026-12-01T12:04:43Z）attempt 1「Build and test (iOS Simulator)」Test 步骤崩溃（`Restarting after unexpected exit, crash, or test timeout` → `Process completed with exit code 65`），「UI e2e 跨币种/预算 (XCUITest)」`testA8_crossCurrencyTransfer_feeOnlyInSpend` UI query 超时 450.463s（SmartBudUITests.swift:598 `Timed out while evaluating UI query`）；attempt 2 两个目标 job 分别运行 25m02s / 30m02s 后 cancelled（无结论），其余 5 个 job 保持 success；attempt 3 两个目标 job 全 success（6m03s / 24m44s），其余 5 个 job 也 success，整体 conclusion=success，防空跑 guard 步（`Logic tests actually ran`、`Shard ran at least one case`）全 success。docs-only 合并未改功能代码，同 diff 的 PR run `46488556010` 连续三轮 Build 全绿（三次 attempt 的 Build job 全 success），本轮重跑全绿——未复现，记为 flake Seen，非真回归，未派代码修复（TELE-131 / TELE-130 分诊收口）。
+
+Seen 追加：2026-12-04
+
+证据追加：SmartBud main run `47252197057`（https://github.com/Iorest/SmartBud/actions/runs/47252197057；docs-only PR #61 合并提交 `eaa2313`，2026-12-04T02:31:07Z）attempt 1「UI e2e 布局/iPad (XCUITest)」job `144770483508` 已被 runner 领取（`macos-15-arm64`、runner 2.338.2、Region westus），跑满 20m31s 后 `testC5b_layout_ipadSplitNavigationAndDetail` 在 `SmartBudUITests.swift:2015` 报 `XCTAssertTrue failed - Tapping a settings row must open its detail`（用例 88.783s、`Process completed with exit code 65`）——有断言输出的测试失败，非 not-acquired/capacity（归本条 L6，不归 L3）。head 仅改 `LESSONS.md` +5/-1，不可能破坏 UI 行为；attempt 1 其余 6 job 全 success；同 diff 的 PR #61 自身 CI（run `46947941450`）最终 7/7 绿。按分诊口径同 head `eaa2313` 定向重跑（`gh run rerun 47252197057 --failed`，attempt 2，2026-12-04T18:18:45Z 发起）：仅重跑该失败 job，7/7 job 全绿、run `status=completed conclusion=success run_attempt=2`，未复现真实失败——按 flake 收口，未派代码修复（TELE-141 分诊收口；夜间复盘 2026-12-05 建档）。
 
 ### L7 修复先定层：夹具/测试职责的改动不写进产品代码
 
