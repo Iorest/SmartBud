@@ -46,6 +46,12 @@ Seen 追加：2026-12-01
 
 证据追加（TELE-141 处置结论回写升级提议佐证）：main run `47252197057`（2026-12-04，docs-only 合并 `eaa2313`）的「UI e2e 布局/iPad」job 已被 runner 领取并产出真实断言失败 `Tapping a settings row must open its detail`，同 head 定向重跑（attempt 2）7/7 全绿、未复现，判 L6 UI flake、未派代码修复。该 job 家族此前既有本条 L3 的 not-acquired/cancelled（run `46740726072`，12-01），又有本次被领取后的断言级 flake——macOS arm64 hosted runner 上 UI 分片既会队列失败、也会偶发断言失败，均靠同 head 重跑收口，进一步佐证「自托管 runner / 削减 UI 分片并发」升级提议（PR #61 留痕、待 owner 裁决）。本次为 L6 类（job 已被领取），不构成本条 L3 的新 Seen 日，L3 仍满 3 个不同日子（11-26、11-27、12-01）；但本次新增一个 flake Seen 日（2026-12-04，记在 L6），升级依据随之更充分。
 
+Seen 追加：2026-12-04
+
+证据追加：SmartBud main run `47415761119`（https://github.com/Iorest/SmartBud/actions/runs/47415761119；docs-only PR #62 合并提交 `2af0ee4`，2026-12-04T20:09:55Z）「UI smoke (XCUITest)」job `runner_name=None`、`steps` 为空、20:32:46Z 被 cancelled——未被 runner 领取、无测试失败输出；其余 6 job success，run 结论 failure，main 红约 19 小时（20:09:55Z → 次日 15:18:34Z 下一个 main push run `47535442719` 转绿），期间无人重跑、无认领任务（`issue search "47415761119"` 无结果）。属本条 not-acquired/capacity 类，Seen 记 2026-12-04。
+
+机制补充（本日复盘新增，机械类）：main 分支未设 branch protection——`gh api repos/Iorest/SmartBud/branches/main/protection` → 404 `Branch not protected`（无 required checks）。后果有二：① 「CI 全绿再合并」只是人肉约定，PR #63 在「UI e2e 记账/校验」仍在跑时（15:18:31Z mergedBy Iorest）即被合并，该 job 15:30:55Z 失败（`testA2_continuousEntry_clearsAmountKeepsCategory`，`SmartBudUITests.swift:685` keyboard focus flake），main push run `47535442719` 绿、未造成实质损害，纯属侥幸；② cancelled/not-acquired 的 main job 无自动重跑，main 只能红到下一次 push 自愈。处置：给 main 设 required checks 并对 cancelled 的 main job 加定时 `gh run rerun --failed`（属仓库配置变更，需 owner 批准，走 org-proposal 写成 `.github/workflows/main-rerun.yml`）。
+
 ### L4 存在未解阻塞评审的 PR 不得合并；合并前阻塞清零，豁免须留痕
 
 PR #48（TELE-75，docs-only）于 2026-11-26 11:45:27Z 被合并，而明镜的评审在 11:42:30Z 已给出 4 项阻塞（文档事实错误），合并使 main 携带这 4 处错误；修复因 PR 已合并无法进入原分支，被迫另开独立 delta PR #49（同一处 parity 文档 24 小时内改两次）。合并前的一手证据（评审评论）本可以拦住这次合并。
