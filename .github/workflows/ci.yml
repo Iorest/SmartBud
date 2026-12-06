@@ -219,6 +219,7 @@ jobs:
               testC4c_settings_baseCurrencyShowsRebaseHint
               testC5_layout_compactFlowAndLandscapeNotClipped
               testC5b_layout_ipadSplitNavigationAndDetail
+              testBatchEditCategoryAndBook
           - key: e2e-entry
             label: e2e 记账/校验
             filter: only
@@ -240,6 +241,7 @@ jobs:
               testA10_refund_reducesSpendWithoutIncome
               testB2_archiveFundedAccount_promptsThenLeavesDefaultList
               testB6_deepLinkAdd_unlockedWrites_lockedRefuses
+              testBatchEditCategoryAndBook
           - key: e2e-ledger
             label: e2e 删除/转账
             filter: only

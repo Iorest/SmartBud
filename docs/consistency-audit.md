@@ -66,7 +66,7 @@
 | §6.9 CSV 末尾追加 `merchant` / `merchant_key` | `app/smartbud/Services/DataExporter+CSV.swift:21-25` | 一致 | — |
 | §6.10 深链 `add` 参数、错误码、成功回参 | `app/smartbud/Utilities/DeepLink.swift:47-157`、`Views/HomeView+DeepLink.swift:47-122` | 一致 | — |
 | §7 “远端同步没有观察者，建议加 DataChangeCenter” | `app/smartbud/Services/DataRefreshCenter.swift:27-57` 已监听 `NSPersistentStoreRemoteChange` 与 CloudKit 导入，`SmartBudApp.swift:33` 启动 | 文档错 | 已改：改为描述现有 `DataRefreshCenter` |
-| §7.1 `StorageMode` 四态与横幅 | `app/smartbud/Data/SwiftDataCore.swift:28-40`、`ContentView.swift:161-183` | 一致 | — |
+| §7.1 `StorageMode` 四态与横幅 | `app/smartbud/Data/SwiftDataCore.swift:28-40`、`app/smartbud/ContentView.swift:showFallbackNotice` | 一致 | — |
 | §7.1 `save()` 失败即 `rollback()` 并返回失败 | `app/smartbud/Data/SwiftDataCore.swift:214-231` | 一致 | — |
 | §7.1 清除结果五分类 | `app/smartbud/Logic/WipeOutcome.swift:10-24`、`Data/SwiftDataCore.swift:298-306` | 一致 | — |
 | §9 iPhone 四个 Tab、iPad/Mac 详情列 860 | `app/smartbud/Views/HomeView.swift:174-216`、`HomeView.swift:122` | 一致 | — |
@@ -171,7 +171,7 @@
 | 1.3 新增字段清单（`discount`/报销/`transferFeeOf`/`adjustment`/`merchant*`/`archived`/`fee`） | `Data/Helper.swift:33-68,233,295` | 一致 | — |
 | `currencyCode`、`baseAmount`、`destinationAmount` 是普通字段 | `Helper.swift:33,226,290` | 一致 | — |
 | 每次改 schema 的四步部署流程 | 人工/CloudKit Dashboard 流程 | 不适用 | — |
-| 降级路径：本地库 + 橙色横幅 | `Data/SwiftDataCore.swift:28-40`、`ContentView.swift:161-183` | 一致 | — |
+| 降级路径：本地库 + 橙色横幅 | `Data/SwiftDataCore.swift:28-40`、`app/smartbud/ContentView.swift:showFallbackNotice` | 一致 | — |
 | 删账户保留交易、删相关转账 | `ViewModels/AccountViewModel.swift:187-201` | 一致 | — |
 | 汇率启动时 `load()`，可从 Frankfurter/ECB 更新 | `SmartBudApp.swift:31`、`Services/ExchangeRateService.swift:15` | 一致 | — |
 | 跨币种转账保存转出与到账金额，汇率随记录冻结 | `Data/Helper.swift:284-338`、`AccountViewModel.createTransfer` | 一致 | — |
@@ -208,7 +208,7 @@
 | “每条用例末尾都跑 `performAccessibilityAudit`” | `assertAccessible(app, screen:)` 只在 smoke 段调用 5 处（`screen` 值 `log` / `tabs` / `smart-entry` / `settings` / `settings-after-import`），A/B E2E 未接入 | 文档错 | 已改：写明 5/8；同步改测试文件头注释；剩余缺口见 T7 |
 | `AccessibilityID.swift` 同时编进 app 与 UI 测试 target | `project.pbxproj:514-516` 三处 target membership（app/tests/UI tests） | 一致 | — |
 | 用例不用文案当锚点，全部走 identifier | `SmartBudUITests.swift` 查询均走 `AccessibilityID` | 一致 | — |
-| `-skipIntro` / `-importSample` 仅 DEBUG 生效 | `ViewModels/ContentViewModel.swift:71-78`、`Views/ImportDataView.swift:224-234` | 一致 | — |
+| `-skipIntro` / `-importSample` 仅 DEBUG 生效 | `app/smartbud/ContentViewModel.swift:bootstrap`、`app/smartbud/Views/ImportDataView.swift:body` | 一致 | — |
 | audit 忽略四类 `.contrast/.dynamicType/.textClipped/.hitRegion` | `app/SmartBudUITests/SmartBudUITests.swift` 的 `AccessibilityAuditPolicy.ignoredTypes` | 一致 | — |
 | Linux 运行机不能编译/跑测试 | 本机无 `xcodebuild`/iOS SDK；本轮只做静态核对与 Python 校验 | 一致 | — |
 | CI：macos-15、45/60 分钟、两个 job、artifact 策略 | `jobs.test` / `jobs.ui-test` 的 `runs-on`、`timeout-minutes` 与 `Upload test artifacts` / `Upload UI test artifacts` 步骤 | 一致 | — |
@@ -277,6 +277,7 @@
 | T5 | 余额调整不变量测试 | P3 | 无 | 部分收口：差额公式已收敛到 `Logic/AccountBalance.swift` 的 `adjustmentDelta`，`SmartBudTests/AccountBalanceTests.swift` 用纯逻辑验证“调整后 `balance == target`”（含退款、浮点尾数、非有限值）；SwiftData 容器级用例仍待补 |
 | T6 | 余额调整原因字段 | P2 | 需先定枚举与迁移方案 | `design.md` §6.4、会计基础 §7 都标注缺失；新增可选字段 + 迁移说明 |
 | T7 | 26 条 A/B/C E2E 接入可访问性审计 | P3 | 无 | `app/SmartBudUITests/SmartBudUITests.swift` 中 `testA1_`–`testA10_`、`testB1_`–`testB6_` 与 10 条 `testC` 用例均未调用 `assertAccessible(app, screen:)`（PR #29 新增 6 条 B 用例，PR #31 又新增 10 条 C 用例）；只有 5 条 smoke 接入。逐条接入或写明豁免理由 |
+| T8 | 未被 UI 用例驱动的 accessibility identifier | P3 | 逐条补断言或用例 | `scripts/check_repo.py` 的 note 报出 22 个（`tab*` 4 个已由 `select(_:in:)` 改按 identifier 定位收口）。**平台限制、无法驱动**：`batchRow`、`logBatchAccount/Apply/Date/Exclude/Label/Note/Reimbursable` —— iOS 26/27 的 SwiftUI `Menu` 把菜单项渲染成独立 AX 元素并丢弃 `Button` 的 identifier（失败运行的 UI 层级佐证：`Button, label: '🍔 Food'` 无 identifier），`testBatchEditCategoryAndBook` 的 `batchMenuItem(_:containing:)` 因此按 label 定位，成因写在 helper 注释里。**待补用例**：`entryReceiptChip/entryReceiptView`（Photos picker 无法在模拟器稳定驱动）、`entryTagChip/entryTagToggle`、`entryCreditLimitWarning`（需信用卡账户 + 触额）、`insightsIncomeCard/insightsNetWorthCard`（条件渲染）、`proPurchaseSection/proRestore`（需 StoreKit 配置会话）、`smartEntryBatchFiles`（Pro 批量识别）、`batchClose/batchSave/logBatchApply` |
 
 ## 附录：README 索引内其余文档（不计入上表 154 条）
 

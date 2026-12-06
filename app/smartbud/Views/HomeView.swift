@@ -79,10 +79,10 @@ struct HomeView: View {
 
     var topEdge: CGFloat
 
-    @State var fromURL1: Bool = false
-    @State var fromURL2: Bool = false
-    @State var fromURL3: Bool = false
-    @State var fromURL4: Bool = false
+    /// What a `smartbud://` link asked for while the privacy lock was up.
+    /// Recorded from `DeepLinkRequest.homeIntent` so the locked path recognises
+    /// exactly the hosts the unlocked path does and is replayed on unlock.
+    @State var pendingLockedIntent: DeepLinkRequest.HomeIntent?
 
     @State var launchAdd: Bool = false
     @State var launchSearch: Bool = false
@@ -337,16 +337,10 @@ extension HomeView {
                 AppLockView()
                     .ignoresSafeArea(.all)
                     .onOpenURL { url in
-
-                        if url.host == "newExpense" {
-                            fromURL1 = true
-                        } else if url.host == "search" {
-                            fromURL2 = true
-                        } else if url.host == "insights" {
-                            fromURL3 = true
-                        } else if url.host == "budget" {
-                            fromURL4 = true
-                        }
+                        // Parse with the same parser as the unlocked path: a
+                        // host added to `homeIntent` must not be silently
+                        // dropped while the lock is up.
+                        pendingLockedIntent = DeepLinkRequest(url: url)?.homeIntent
                     }
             }
         }
@@ -403,11 +397,13 @@ extension HomeView {
             if isAdding { transactionCountBeforeAdd = transactions.count }
         }
         .onOpenURL { url in
-            // URL hosts are case-insensitive; `smartbud://newexpense` used to
-            // only switch tabs and never open the form.
-            if url.host?.lowercased() == "newexpense" {
-                requestNewTransaction()
-            }
+            // Only the locked case is handled here: `handleDeepLink` owns the
+            // unlocked path (writes, book switching, callbacks), and both
+            // `onOpenURL` modifiers receive every link. `homeIntent` is the
+            // single host table shared with that parser.
+            guard appLockVM.isAppLockEnabled, !appLockVM.isAppUnLocked,
+                  let intent = DeepLinkRequest(url: url)?.homeIntent else { return }
+            pendingLockedIntent = intent
         }
         .onChange(of: appLockVM.isAppUnLocked) { _, unlocked in
             if unlocked {
@@ -439,44 +435,13 @@ extension HomeView {
             if launchIntoEntry, !appLockVM.isAppLockEnabled {
                 addTransaction = true
             }
-            if appLockVM.isAppLockEnabled && fromURL1 {
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(500))
-                    launchAdd.toggle()
-                }
-
-                fromURL1 = false
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL2 {
-                currentTab = "Log"
-
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(500))
-                    launchSearch.toggle()
-                }
-
-                fromURL2 = false
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL3 {
-                currentTab = "Insights"
-            }
-
-            if appLockVM.isAppLockEnabled && fromURL4 {
-                currentTab = "Budget"
+            if let intent = pendingLockedIntent {
+                pendingLockedIntent = nil
+                apply(intent)
             }
         }
         .onOpenURL { url in
-            if handleDeepLink(url) { return }
-
-            if url.host == "search" {
-                currentTab = "Log"
-            } else if url.host == "insights" {
-                currentTab = "Insights"
-            } else if url.host == "budget" {
-                currentTab = "Budget"
-            }
+            handleDeepLink(url)
         }
         .focusedSceneValue(\.newTransaction, { requestNewTransaction() })
         .focusedSceneValue(\.selectTab, { tab in currentTab = tab })

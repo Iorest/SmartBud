@@ -23,6 +23,23 @@ extension HomeView {
         addTransaction = true
     }
 
+    /// Replays a link that arrived while the app was locked. `requestNewTransaction`
+    /// re-checks the lock, so a link is never applied to a hidden ledger.
+    func apply(_ intent: DeepLinkRequest.HomeIntent) {
+        switch intent {
+        case .openEntry:
+            requestNewTransaction()
+        case .focusSearch:
+            currentTab = "Log"
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(500))
+                launchSearch.toggle()
+            }
+        case .tab(let tab):
+            currentTab = tab
+        }
+    }
+
     /// Closes every presentation owned by this screen. `AppLockView` lives in
     /// the HomeView ZStack, but a `fullScreenCover` sits above it, so a form
     /// left open when the app locks stayed interactive over the lock.
@@ -66,7 +83,14 @@ extension HomeView {
             performDeepLinkAdd(request)
             return true
         case .open:
-            if let tab = request.tab { currentTab = tab }
+            // `newExpense` opens the form; the tab routes only switch tabs.
+            // Both are read off `homeIntent`, the same table the locked path
+            // uses (see `AppLockView`'s `onOpenURL`).
+            if request.homeIntent == .openEntry {
+                requestNewTransaction()
+            } else if let tab = request.tab {
+                currentTab = tab
+            }
             fireCallback(request.callbackSuccess,
                          items: [URLQueryItem(name: "opened", value: request.tab ?? "")])
             return true

@@ -35,6 +35,11 @@ final class SmartBudUITests: XCTestCase {
             // region. `appLanguage` falls back to `Locale.current`.
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
+            // Row copy prints the ledger currency's symbol, and a developer's
+            // App Group may already hold a non-USD currency (SGD on an SG
+            // machine renders "Discount SGD 10.00"). Pin USD — what a fresh CI
+            // install boots with — so the `$` assertions are stable.
+            "-qaCurrency", "USD",
             // DEBUG-only QA hooks: skip the two-page welcome flow
             // (ContentViewModel.bootstrap) and feed the import wizard the
             // bundled sample CSV instead of the system file picker
@@ -103,13 +108,25 @@ final class SmartBudUITests: XCTestCase {
         case insights = 1
         case budget = 2
         case settings = 3
+
+        /// The app publishes these ids on the tab buttons (verified in the UI
+        /// hierarchy), so the cases address the tab by id instead of by its
+        /// position in the bar.
+        var accessibilityID: String {
+            switch self {
+            case .log: AccessibilityID.tabLog
+            case .insights: AccessibilityID.tabInsights
+            case .budget: AccessibilityID.tabBudget
+            case .settings: AccessibilityID.tabSettings
+            }
+        }
     }
 
     private func select(_ tab: Tab, in app: XCUIApplication,
                         file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.tabBars.buttons.element(boundBy: tab.rawValue)
+        let button = app.tabBars.buttons[tab.accessibilityID]
         if !button.waitForExistence(timeout: 10) {
-            XCTFail("Tab bar button \(tab.rawValue) is missing.\n\(app.debugDescription)",
+            XCTFail("Tab bar button \(tab.accessibilityID) is missing.\n\(app.debugDescription)",
                     file: file, line: line)
             return
         }
@@ -1399,6 +1416,7 @@ final class SmartBudUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-qaCurrency", "USD",
             "-skipIntro", "-importSample", "-freshStore",
             "-skipReviewPrompt", "-appLockEnabled", "YES",
         ]
@@ -1412,6 +1430,7 @@ final class SmartBudUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-qaCurrency", "USD",
             "-skipIntro", "-freshStore", "-skipReviewPrompt",
             "-appLockEnabled", "NO",
         ]
@@ -1615,6 +1634,7 @@ final class SmartBudUITests: XCTestCase {
         app.launchArguments += [
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
+            "-qaCurrency", "USD",
             "-skipIntro",
             "-importSample",
             "-freshStore",
@@ -2019,6 +2039,17 @@ final class SmartBudUITests: XCTestCase {
 
     // MARK: - TELE-83 multi-select editing
 
+    /// Looks a `Menu` entry up by its rendered label.
+    ///
+    /// SwiftUI `Menu` items are rendered by UIKit as their own AX elements and
+    /// do not carry the `Button`'s `accessibilityIdentifier` (verified from the
+    /// UI hierarchy a failed run exported on iOS 27: the entry appears as
+    /// `Button, label: '🍔 Food'` with no identifier), so menu entries are
+    /// matched by text instead of by id.
+    private func batchMenuItem(_ app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
     /// Two selected rows must be edited together, and a book move must show
     /// the affected count before writing. Assertions land on the result
     /// count and on the rows' rendered labels, not on the menus alone.
@@ -2051,8 +2082,9 @@ final class SmartBudUITests: XCTestCase {
         rows.element(boundBy: 1).tap()
 
         require(app, AccessibilityID.logBatchCategoryMenu).tap()
-        let category = element(app, AccessibilityID.logBatchCategory)
-        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        let category = batchMenuItem(app, containing: "Food")
+        XCTAssertTrue(category.waitForExistence(timeout: 5),
+                      "The category menu must list the starter categories.")
         category.tap()
         // Result alerts are system-rendered: query by alert + text, and wait
         // for the presentation animation instead of checking `exists` once.
@@ -2069,8 +2101,7 @@ final class SmartBudUITests: XCTestCase {
         rowsAgain.element(boundBy: 0).tap()
         rowsAgain.element(boundBy: 1).tap()
         require(app, AccessibilityID.logBatchEditMenu).tap()
-        let trip = app.buttons.matching(identifier: AccessibilityID.logBatchBook)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Trip")).firstMatch
+        let trip = batchMenuItem(app, containing: "Trip")
         XCTAssertTrue(trip.waitForExistence(timeout: 5),
                       "The new book must be offered to a batch action.\n\(app.debugDescription)")
         trip.tap()

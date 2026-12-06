@@ -968,6 +968,129 @@ struct BookManagementTests {
         #expect(BookScope.scoped([source, destination], \.bookID, selected: first).map(\.id) == [source.id])
     }
 
+    // MARK: - Cross-version backup compatibility
+    //
+    // `ExportSchema.version` is 14. Each of 10/12/13/14 added fields, and the
+    // DTO defaults are what let an older file decode without loss — the only
+    // place that is guaranteed to notice a dropped default is a fixture written
+    // against the old shape.
+
+    @Test("A schema 10 backup decodes a plan without the schema 14 options")
+    func importsV10PlanWithoutOptions() throws {
+        let json = """
+        {
+          "exportDate": "2026-01-02T03:04:05Z",
+          "appVersion": "10.0",
+          "schemaVersion": 10,
+          "transactions": [],
+          "categories": [], "budgets": [], "mainBudgets": [],
+          "templates": [], "accounts": [],
+          "installmentPlans": [{
+            "id": "22222222-2222-2222-2222-222222222222",
+            "principal": 1200,
+            "fee": 24,
+            "periods": 12,
+            "firstDate": "2026-02-01T00:00:00Z",
+            "executedPeriods": 0
+          }]
+        }
+        """
+        let file = try DataImporter.decode(Data(json.utf8))
+        #expect(file.schemaVersion == 10)
+        let plan = try #require(file.installmentPlans.first)
+        // Written before the options existed: decoding must not invent them.
+        #expect(plan.options == nil)
+        #expect(plan.principal == 1200)
+        #expect(plan.periods == 12)
+    }
+
+    @Test("A schema 12 backup keeps its savings goals")
+    func importsV12SavingsGoals() throws {
+        let json = """
+        {
+          "exportDate": "2026-01-02T03:04:05Z",
+          "appVersion": "12.0",
+          "schemaVersion": 12,
+          "transactions": [],
+          "categories": [], "budgets": [], "mainBudgets": [],
+          "templates": [], "accounts": [],
+          "savingsGoals": [{
+            "id": "33333333-3333-3333-3333-333333333333",
+            "name": "Trip",
+            "mode": 0,
+            "targetAmount": 3000,
+            "savedAmount": 500
+          }]
+        }
+        """
+        let file = try DataImporter.decode(Data(json.utf8))
+        let goal = try #require(file.savingsGoals.first)
+        #expect(goal.name == "Trip")
+        #expect(goal.targetAmount == 3000)
+        #expect(goal.savedAmount == 500)
+    }
+
+    @Test("A schema 13 backup keeps its adjustment reason")
+    func importsV13AdjustmentReason() throws {
+        let json = """
+        {
+          "exportDate": "2026-01-02T03:04:05Z",
+          "appVersion": "13.0",
+          "schemaVersion": 13,
+          "transactions": [{
+            "id": "44444444-4444-4444-4444-444444444444",
+            "amount": 12.5,
+            "date": "2026-01-02T03:04:05Z",
+            "income": false,
+            "recurringType": 0,
+            "recurringCoefficient": 0,
+            "onceRecurring": false,
+            "adjustment": true,
+            "adjustmentReason": "rounding"
+          }],
+          "categories": [], "budgets": [], "mainBudgets": [],
+          "templates": [], "accounts": []
+        }
+        """
+        let file = try DataImporter.decode(Data(json.utf8))
+        let row = try #require(file.transactions.first)
+        #expect(row.adjustment == true)
+        #expect(row.adjustmentReason == "rounding")
+    }
+
+    @Test("A schema 14 plan keeps its non-default options")
+    func importsV14PlanOptions() throws {
+        let json = """
+        {
+          "exportDate": "2026-01-02T03:04:05Z",
+          "appVersion": "14.0",
+          "schemaVersion": 14,
+          "transactions": [],
+          "categories": [], "budgets": [], "mainBudgets": [],
+          "templates": [], "accounts": [],
+          "installmentPlans": [{
+            "id": "55555555-5555-5555-5555-555555555555",
+            "principal": 1200,
+            "fee": 24,
+            "periods": 12,
+            "firstDate": "2026-02-01T00:00:00Z",
+            "executedPeriods": 0,
+            "options": {
+              "interestTiming": "firstPeriod",
+              "liabilityTiming": "perPeriod",
+              "remainderPlacement": "first"
+            }
+          }]
+        }
+        """
+        let file = try DataImporter.decode(Data(json.utf8))
+        let plan = try #require(file.installmentPlans.first)
+        let options = try #require(plan.options)
+        #expect(options.interestTiming == .firstPeriod)
+        #expect(options.liabilityTiming == .perPeriod)
+        #expect(options.remainderPlacement == .first)
+    }
+
     @Test("A corrupt selection falls back to the default book")
     func corruptSelectionFallsBack() {
         let defaults = UserDefaults.appGroup

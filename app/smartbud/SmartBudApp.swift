@@ -52,6 +52,14 @@ struct SmartBudApp: App {
         if let index = qa.firstIndex(of: "-qaAppLanguage"), index + 1 < qa.count {
             defaults.set(qa[index + 1], forKey: "appLanguage")
         }
+        // Pin the ledger currency. A developer's App Group keeps whatever
+        // region currency it first booted with (e.g. SGD on an SG machine),
+        // which puts that code's symbol in row copy and breaks assertions that
+        // read "Discount $10.00". CI starts from a fresh install, so pinning
+        // USD here is what CI already ran with.
+        if let index = qa.firstIndex(of: "-qaCurrency"), index + 1 < qa.count {
+            defaults.set(qa[index + 1], forKey: AppBaseCurrency.storedKey)
+        }
         if qa.contains("-qaNotificationsOn") {
             // Seed before any view mounts so the toggle's onChange (which asks
             // for notification permission) never fires on a CI simulator.

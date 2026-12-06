@@ -88,9 +88,53 @@ extension Locale {
     }
 }
 
+// MARK: - Exact `.lproj` lookup
+
+/// Cached `Localizable.strings` contents per language code. `NSCache` is
+/// documented as thread-safe (and `appLocalized` is also called from
+/// formatters on background queues); `nonisolated(unsafe)` is the same
+/// escape hatch `UserDefaults.appGroup` uses in `AppLanguage.swift`.
+private nonisolated(unsafe) let appStringsTableCache = NSCache<NSString, NSDictionary>()
+
+/// Reads the `<code>.lproj` strings table directly.
+///
+/// Foundation's `localizedString(forKey:value:table:localizations:)`
+/// negotiates by language *code*: asked for `zh-Hant`, it settles on the
+/// bundle's first Chinese localization (`zh-Hans`), so in-app Traditional
+/// Chinese rendered Simplified even though `zh-Hant.lproj` holds the correct
+/// translations. Reading the table of the requested `.lproj` removes the
+/// negotiation — the file that is read is the file that was asked for.
+private func appStringsTable(for code: String, table: String?, bundle: Bundle) -> [String: String]? {
+    let cacheKey = "\(bundle.bundlePath)|\(table ?? "Localizable")|\(code)" as NSString
+    if let cached = appStringsTableCache.object(forKey: cacheKey) {
+        return cached as? [String: String]
+    }
+    guard let path = bundle.path(
+        forResource: table ?? "Localizable",
+        ofType: "strings",
+        inDirectory: "\(code).lproj"
+    ), let loaded = NSDictionary(contentsOfFile: path) as? [String: String] else {
+        return nil
+    }
+    appStringsTableCache.setObject(loaded as NSDictionary, forKey: cacheKey)
+    return loaded
+}
+
+/// Language codes to try, in order: the in-app pick, the source language
+/// (`en`) as a safety net for untranslated keys, then the device's own
+/// preferred localizations so a zh-Hant user on a zh-Hans device still finds
+/// strings for keys only translated into the device language.
+private func appLookupLanguageCodes(forAppLanguageCode code: String, bundle: Bundle) -> [String] {
+    let devicePreferred = bundle.preferredLocalizations
+    let ordered = code.isEmpty ? devicePreferred : [code] + devicePreferred
+    var seen = Set<String>()
+    return (ordered + ["en"]).filter { seen.insert($0).inserted }
+}
+
 /// Builds the ordered list of `Locale.Language` values that the
 /// `Bundle.main.localizedString(...localizations:)` API uses to pick
-/// which `.lproj` to read from.
+/// which `.lproj` to read from. Only used as a fallback now that the exact
+/// `.lproj` lookup above resolves the in-app language.
 ///
 /// Order matters: Foundation picks the first localization in this list
 /// that is present in the main bundle's `localizations` array. So the
@@ -131,10 +175,7 @@ extension String {
         comment: StaticString? = nil
     ) -> String {
         let keyString = key.withUTF8Buffer { String(bytes: $0, encoding: .utf8) ?? "" }
-        let code = resolvedAppLanguageCode()
-        let target = bundle ?? .main
-        let languages = appLookupLanguages(forAppLanguageCode: code)
-        return target.localizedString(forKey: keyString, value: keyString, table: table, localizations: languages)
+        return appLocalizedValue(keyString, table: table, bundle: bundle)
     }
 
     /// Overload for runtime String keys (e.g. `SettingsKey.rowCurrency`).
@@ -148,10 +189,26 @@ extension String {
         table: String? = nil,
         bundle: Bundle? = nil
     ) -> String {
-        let code = resolvedAppLanguageCode()
+        appLocalizedValue(key, table: table, bundle: bundle)
+    }
+
+    /// Shared resolver for both `appLocalized` overloads.
+    private static func appLocalizedValue(_ key: String, table: String?, bundle: Bundle?) -> String {
         let target = bundle ?? .main
-        let languages = appLookupLanguages(forAppLanguageCode: code)
-        return target.localizedString(forKey: key, value: key, table: table, localizations: languages)
+        for code in appLookupLanguageCodes(forAppLanguageCode: resolvedAppLanguageCode(), bundle: target) {
+            if let value = appStringsTable(for: code, table: table, bundle: target)?[key], !value.isEmpty {
+                return value
+            }
+        }
+        // No `.lproj` matched (a bundle whose resources live elsewhere, or a
+        // key present only in `Base.lproj`): let Foundation choose.
+        let code = resolvedAppLanguageCode()
+        return target.localizedString(
+            forKey: key,
+            value: key,
+            table: table,
+            localizations: appLookupLanguages(forAppLanguageCode: code)
+        )
     }
 
     /// Localizes a format template and substitutes arguments. Use this for
