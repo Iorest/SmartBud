@@ -34,7 +34,23 @@ struct DeepLinkRequest: Equatable {
         case open
     }
 
+    /// What the home screen has to do for this link, decided by the parser so
+    /// the locked and unlocked paths cannot disagree about which hosts exist.
+    /// `tab` alone cannot express "open the entry sheet": `newExpense` is an
+    /// `open` route that carries `tab=log`.
+    enum HomeIntent: Equatable {
+        /// Show the entry form (nothing is written until the user saves).
+        case openEntry
+        /// Switch to the ledger tab and focus the search field.
+        case focusSearch
+        /// Switch to a tab whose state value is already normalised ("Insights").
+        case tab(String)
+    }
+
     let action: Action
+    /// Lowercased host of the URL, kept so `homeIntent` can name routes that
+    /// share an `Action` (see `newExpense`).
+    let host: String
     let parameters: [String: String]
     let callbackSuccess: URL?
     let callbackError: URL?
@@ -44,6 +60,7 @@ struct DeepLinkRequest: Equatable {
         guard url.scheme?.lowercased() == "smartbud" else { return nil }
 
         let host = url.host?.lowercased() ?? ""
+        self.host = host
         switch host {
         case "add", "newtransaction":
             action = .add
@@ -127,6 +144,19 @@ struct DeepLinkRequest: Equatable {
         case "budget": "Budget"
         case "settings": "Settings"
         default: nil
+        }
+    }
+
+    /// The home screen's action for this link. A host with no route and no
+    /// `tab` query returns `nil`, which keeps `smartbud://open` from doing
+    /// anything it did not do before.
+    var homeIntent: HomeIntent? {
+        switch host {
+        case "newexpense": return .openEntry
+        case "search": return .focusSearch
+        case "insights": return .tab("Insights")
+        case "budget": return .tab("Budget")
+        default: return tab.map(HomeIntent.tab)
         }
     }
 

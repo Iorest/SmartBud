@@ -122,4 +122,24 @@ struct DeepLinkRequestTests {
         #expect(try #require(link("smartbud://add?amount=1&book=not-a-uuid")).bookID == nil)
         #expect(try #require(link("smartbud://open?tab=log&book=")).bookID == nil)
     }
+
+    /// `homeIntent` is the single host table the locked and unlocked paths
+    /// share (HomeView's `onOpenURL` vs `handleDeepLink`). A new host has to be
+    /// added here or it is dropped in one of them.
+    @Test("Every host maps to one home intent")
+    func homeIntentPerHost() throws {
+        #expect(try #require(link("smartbud://newExpense")).homeIntent == .openEntry)
+        #expect(try #require(link("smartbud://search")).homeIntent == .focusSearch)
+        #expect(try #require(link("smartbud://insights")).homeIntent == .tab("Insights"))
+        #expect(try #require(link("smartbud://budget")).homeIntent == .tab("Budget"))
+        #expect(try #require(link("smartbud://open?tab=settings")).homeIntent == .tab("Settings"))
+    }
+
+    @Test("Routes that write or carry no tab have no home intent")
+    func homeIntentNilCases() throws {
+        // `add` writes the row itself; opening the form on top would double up.
+        #expect(try #require(link("smartbud://add?amount=12.5")).homeIntent == nil)
+        #expect(try #require(link("smartbud://open")).homeIntent == nil)
+        #expect(try #require(link("smartbud://open?tab=unknown")).homeIntent == nil)
+    }
 }
