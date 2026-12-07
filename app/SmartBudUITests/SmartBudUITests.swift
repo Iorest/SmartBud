@@ -108,25 +108,13 @@ final class SmartBudUITests: XCTestCase {
         case insights = 1
         case budget = 2
         case settings = 3
-
-        /// The app publishes these ids on the tab buttons (verified in the UI
-        /// hierarchy), so the cases address the tab by id instead of by its
-        /// position in the bar.
-        var accessibilityID: String {
-            switch self {
-            case .log: AccessibilityID.tabLog
-            case .insights: AccessibilityID.tabInsights
-            case .budget: AccessibilityID.tabBudget
-            case .settings: AccessibilityID.tabSettings
-            }
-        }
     }
 
     private func select(_ tab: Tab, in app: XCUIApplication,
                         file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.tabBars.buttons[tab.accessibilityID]
+        let button = app.tabBars.buttons.element(boundBy: tab.rawValue)
         if !button.waitForExistence(timeout: 10) {
-            XCTFail("Tab bar button \(tab.accessibilityID) is missing.\n\(app.debugDescription)",
+            XCTFail("Tab bar button \(tab.rawValue) is missing.\n\(app.debugDescription)",
                     file: file, line: line)
             return
         }
