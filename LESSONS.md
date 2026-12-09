@@ -137,6 +137,10 @@ SmartBudUITests.swift:1155「The discount alert never appeared.」（146.87s）�
 SmartBudUITests.swift:1241「The Accounts settings row never came into view.」，与该用例 12-01 的
 UI query 超时（run 46642582871）同族——同型 flake，未派代码修复。
 
+Seen 追加：2026-12-07
+
+证据追加：SmartBud main run `47725868577`（https://github.com/Iorest/SmartBud/actions/runs/47725868577；PR #66 合并提交 `b4f564f3`，2026-12-07T00:58:02Z）attempt 1「Build and test (iOS Simulator)」job `146323903579` 在 Test 步骤崩溃（`Restarting after unexpected exit, crash, or test timeout` → `** TEST FAILED **` → `Process completed with exit code 65`，与 run `45933500420`/`46298800493`/`46642582871` 同签名）；同 diff 的 PR #66（head `0f34dc4`）该 job SUCCESS，本 run 其余 6 个 UI job 也全 success。崩溃不是某条断言失败：attempt 1 日志零 `✘`，422 条用例里 270 条的结果集中倾倒在 01:01:19.78Z 与 01:02:06–22.90Z 两个 burst，burst 内并排「passed after 0.949s … 91.004s」——纯函数 `#expect` 的 `DataPortabilityTests.swift:28`「Quotes are doubled」也报 90.666s，随后在崩溃点只打出半行 `✔ Test "Quotes are doubled"`；burst 之间 46s 无任何结果输出，属进程级停顿 + 崩溃而非用例挂起。重启后 `Test run with 0 tests in 20 suites passed after 0.075 seconds`（已完成用例被跳过）仍被判 `** TEST FAILED **`。同 head 定向重跑（`gh run rerun 47725868577 --failed`，attempt 2，2026-12-08T18:10:25Z 起跑、job `147692570743`、6m02s）得到 `✔ Test run with 422 tests in 64 suites passed after 97.927 seconds`、`** TEST SUCCEEDED **`，7/7 job 全绿、run `conclusion=success`——未复现，按 flake 收口，未派代码修复（TELE-153）。main 的 run 结论自 `47592341582`（12-06T01:17Z，UI smoke）连续 failure 至本次重跑绿约 65h，期间无人重跑、无认领任务，再次说明本条升级提议「main push run 红 → 自动同 commit 重跑一次再报警」尚未落地（机制侧见 L3 机制补充：main 无 required checks、崩溃 job 无自动重跑）。
+
 ### L7 修复先定层：夹具/测试职责的改动不写进产品代码
 
 拿到「测试环境缺隔离」类阻塞，先判断归属层：夹具、回放、录制环境的缺口修在 wrapper 或夹具里，产品代码只承载真实用户可见的行为；为让闸门变绿而改产品行为，只会把回归带进真机场景。修复提交前自查 diff：这次改动在真实用户环境（非 CI/沙箱）下是否改变了行为。
