@@ -75,6 +75,10 @@ check 仍在跑——「UI smoke (XCUITest)」（01:07:15Z 起跑，01:22:41Z �
 13 小时无人重跑。处置：给 main 设 required checks + 对 cancelled/红 main job 定时
 gh run rerun --failed（仓库配置变更，需 owner 批准，走 org-proposal）。
 
+Seen 追加：2026-12-08
+
+证据追加：SmartBud main run `48162099769`（https://github.com/Iorest/SmartBud/actions/runs/48162099769；docs-only PR #69 合并提交 `0e16749`，2026-12-08T21:10:14Z）7 个 job 中 6 个 success，唯一非绿的「UI e2e 跨币种/预算 (XCUITest)」job `147817068969` 21:10:14Z 起跑、21:38:24Z 被 cancelled、`steps` 为空、无任何测试输出；annotations 原样为「The job was not acquired by Runner of type hosted even after multiple attempts」+「Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times」——runner 容量类，不派代码修复。该 run 结论 failure 使 main 自 21:10Z 红到 02:42Z（5h32m，下一轮 main run `48215223118` 才转绿），期间 `issue search "48162099769"` 无结果、无认领任务。
+
 ### L4 存在未解阻塞评审的 PR 不得合并；合并前阻塞清零，豁免须留痕
 
 PR #48（TELE-75，docs-only）于 2026-11-26 11:45:27Z 被合并，而明镜的评审在 11:42:30Z 已给出 4 项阻塞（文档事实错误），合并使 main 携带这 4 处错误；修复因 PR 已合并无法进入原分支，被迫另开独立 delta PR #49（同一处 parity 文档 24 小时内改两次）。合并前的一手证据（评审评论）本可以拦住这次合并。
@@ -193,6 +197,10 @@ Seen: 2026-11-29
 
 Seen: 2026-11-30
 
+Seen 追加：2026-12-09
+
+证据追加：同一段 24 小时内两次改动再现——PR #69（TELE-153，merged 2026-12-08T21:10:11Z，`LESSONS.md` L6 段末 `+4/-0`「Seen 追加：2026-12-07」）与 PR #67（TELE-148，merged 2026-12-09T02:42:24Z，`+56/-0`，新增 L13）在 **5h32m** 内先后落到 L6 同一落点；#67 因此需 `git merge origin/main` 解冲突（正文「2026-12-09 更新（解冲突）」段：fast-forward 推 `5ed7817..c095387`，L6 两段按时间序并排保留）。#69 正文「替代」段已写明「并入在途 PR #67…若 #67 先合，本 PR rebase 保留双方新增即可」——在途链已知仍并行开新链，一次冲突解冲突与一次额外 CI 重跑（run `48206365866` attempt 2）是可预见成本。
+
 ### L13 本地 UI 证据跑在更高 iOS 版本上，不能替代 CI 的 UI 结论
 
 规则一句话：UI 回归证据必须注明运行 runtime；本地模拟器 iOS 版本与 CI 不同时，「本地通过」不得
@@ -215,6 +223,18 @@ Seen: 2026-12-06
 升级提议（满 1 日，先记提议）：CI 与本地统一 destination（.github/workflows/ci.yml 的 DESTINATION
 与本地脚本共用一份），或交付记录里 UI 证据段强制加一行 runtime=<iOS 版本> + destination，缺该行
 视为「未运行」。
+
+### L14 任务结论的证据必须落在当前状态上：main 转绿看合并后新 run，阻塞前提每轮用一手运行记录复核
+
+规则一句话：收口或解除阻塞引用的运行记录必须属于被结论的那个状态——「main 转绿」要合并后新 push run 的结论（不是合并前 head 的重跑），「卡点仍在」要本轮运行记录复现（不是沿用上一轮的判断）。
+
+原因：沿用上一状态的证据会让结论与事实错位——合并触发的新 run 红无人看、无人认领，阻塞任务的卡点早已不成立却继续阻塞，两种都靠下一个人偶然撞见才纠正。
+
+证据：① TELE-153（SmartBud 任务 `01a256d7`）2026-12-08T21:10:43Z 收口，依据是合并前 main head `b4f564f3` 的 run `47725868577` attempt 2 success；32 秒前合并的 PR #69 触发了新 main run `48162099769`，21:38:24Z 判 failure（「UI e2e 跨币种/预算」job not acquired，L3 类），main 又红 5h32m 至 02:42Z 的 `48215223118` 才转绿，期间无认领任务；收口记录的「未运行/未验证」未列「合并后 main push run 未取」。② TELE-146（aria2-rs 任务 `01a248cd`）2026-12-09T06:36:03Z 兜底仍以「明镜最后一次成功运行是 2026-11-27、此后 12 天 0 次成功」为由维持 blocked（自 12-07T12:45Z 起约 42h），但同窗口明镜（`df979dd8`）已在 2026-12-08T21:09:36Z（TELE-153）与 2026-12-09T02:40:32Z（TELE-148）两次产出「无阻塞」评审结论——卡点前提已被自家运行记录否证，真实卡点只剩「PR #23 改 `.github/workflows/*`，合并须 owner 本人」。
+
+Seen: 2026-12-09
+
+升级提议（不满 3 日，先记）：阻塞与兜底步骤的检查清单加一行「本轮运行记录（run id / 运行 id）」，缺该行视为前提未复核、不得据此维持状态。
 
 ## 归档
 
